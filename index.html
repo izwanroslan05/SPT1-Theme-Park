@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BCM2133 - Modern Theme Park</title>
+<title>BCM2133 - SPT Theme Park</title>
 <script src="gl-matrix-min.js"></script>
 
 <style>
@@ -757,7 +757,151 @@ function drawRollerCoaster(proj,sceneRoot,st) {
 }
 
 /* =====================================================
-   FERRIS WHEEL - MEMBER 1
+   SIGNBOARD (STATIC) - SPT THEME PARK
+===================================================== */
+
+function drawSignboard(proj,sceneRoot) {
+
+    const box = (x,y,z,sx,sy,sz,rgb) =>
+        drawCube(gl,proj,sceneRoot,[x,y,z],[0,0,0],
+            [sx*0.5,sy*0.5,sz*0.5],withAlpha(rgb,1.0));
+
+    /* 5x5 letters */
+    const font = {
+        S:["01111","10000","01110","00001","11110"],
+        P:["11110","10001","11110","10000","10000"],
+        T:["11111","00100","00100","00100","00100"],
+        H:["10001","10001","11111","10001","10001"],
+        E:["11111","10000","11110","10000","11111"],
+        M:["10001","11011","10101","10001","10001"],
+        A:["01110","10001","11111","10001","10001"],
+        R:["11110","10001","11110","10010","10001"],
+        K:["10001","10010","11100","10010","10001"]
+    };
+
+    const Z = -10;   /* position behind the garden */
+
+    const writeText = (text,topY,size,rgb) => {
+        let cells = -1;
+        for (let ch of text) cells += (ch===" " ? 3 : 6);
+        let x = -cells*size/2 + size/2;
+
+        for (let ch of text) {
+            if (ch===" ") { x += 3*size; continue; }
+            font[ch].forEach((row,r) => {
+                for (let c=0;c<5;c++) {
+                    if (row[c]==="1") {
+                        box(x+c*size, topY-r*size, Z+0.30,
+                            size, size, 0.15, rgb);
+                    }
+                }
+            });
+            x += 6*size;
+        }
+    };
+
+    /* pillar */
+    for (let x of [-4.5,4.5]) {
+        box(x,2.5,Z, 0.45,5.0,0.45, [0.25,0.27,0.34]);
+    }
+
+    /* frame and board */
+    box(0,6.8,Z,      11.4,4.0,0.30, [0.96,0.68,0.15]);
+    box(0,6.8,Z+0.12, 10.9,3.5,0.20, [0.04,0.12,0.30]);
+
+    writeText("SPT",        8.20, 0.28, [1.00,0.85,0.15]);
+    writeText("THEME PARK", 6.30, 0.17, [1.00,1.00,1.00]);
+}
+
+/* =====================================================
+   SHOPS, TREES & BENCHES (STATIC)
+===================================================== */
+
+function drawShops(proj,sceneRoot) {
+
+    const box = (mat,x,y,z,sx,sy,sz,rgb) =>
+        drawCube(gl,proj,mat,[x,y,z],[0,0,0],
+            [sx*0.5,sy*0.5,sz*0.5],withAlpha(rgb,1.0));
+
+    const place = (x,z,rot=0) => {
+        const m = mat4.clone(sceneRoot);
+        mat4.translate(m,m,[x,0,z]);
+        mat4.rotateY(m,m,rot);
+        return m;
+    };
+
+    const wood  = [0.55,0.34,0.16];
+    const cream = [0.97,0.91,0.74];
+    const white = [0.98,0.98,0.95];
+    const dark  = [0.16,0.18,0.26];
+
+    /* SHOP: [x, z, direction, roof color] */
+    const L = Math.PI/2, R = -Math.PI/2;
+    const red=[0.88,0.18,0.18], blue=[0.10,0.45,0.90],
+          orange=[1.00,0.55,0.08],
+          pink=[0.95,0.35,0.60], teal=[0.05,0.65,0.65];
+
+    const shops = [
+        [-12.8,-7,L,red],   [-12.8,-2,L,blue],
+        [-12.8, 3,L,orange],
+        [ 14.0,-6,R,teal],  [ 14.0,-1,R,pink],
+        [ 14.0, 4,R,blue],
+        [-10.0,-11.5,0,pink], [10.0,-11.5,0,red],
+        [ -7.2, 0.3,0,orange]
+    ];
+
+    for (let [x,z,rot,roof] of shops) {
+        const s = place(x,z,rot);
+
+        box(s,0,0.55, 0.60, 2.40,1.10,0.50, cream);   /* counter */
+        box(s,0,1.15, 0.65, 2.60,0.12,0.70, wood);
+        box(s,0,1.20,-0.80, 2.40,2.40,0.20, cream);   /* back wall */
+        for (let px of [-1.15,1.15]) {
+            box(s,px,1.20,0.75, 0.12,2.40,0.12, wood);
+        }
+        box(s,0,2.50,0, 2.80,0.20,2.10, roof);       /* roof */
+        box(s,0,2.72,-0.15, 2.00,0.25,1.40, roof);
+
+        /* roof strip */
+        for (let i=0;i<7;i++) {
+            box(s,-1.2+i*0.4,2.28,1.05, 0.40,0.30,0.08,
+                i%2 ? white : roof);
+        }
+
+        /* items for sale */
+        for (let i=0;i<4;i++) {
+            box(s,-0.75+i*0.5,1.36,0.65, 0.22,0.30,0.22,
+                [red,orange,blue,pink][i]);
+        }
+    }
+
+    /*  TREE  */
+    const trees = [
+        [-14.8,0.5],[-10,-4],[-10,0.5],[-14,-13],
+        [-7,-13],[7,-13],[14,-13],[11.5,-4],[11.5,-8]
+    ];
+
+    for (let [x,z] of trees) {
+        const t = place(x,z);
+        box(t,0,0.60,0, 0.30,1.20,0.30, wood);
+        box(t,0,1.55,0, 1.40,0.80,1.40, [0.08,0.45,0.16]);
+        box(t,0,2.15,0, 1.00,0.60,1.00, [0.12,0.55,0.20]);
+        box(t,0,2.60,0, 0.55,0.40,0.55, [0.20,0.65,0.25]);
+    }
+
+    /*  BENCHES  */
+    for (let [x,z,rot] of [[-3,-2,L],[-3,1.5,L]]) {
+        const b = place(x,z,rot);
+        box(b,0,0.45, 0.00, 1.30,0.12,0.45, wood);
+        box(b,0,0.80,-0.22, 1.30,0.45,0.10, wood);
+        for (let px of [-0.5,0.5]) {
+            box(b,px,0.22,0, 0.12,0.45,0.40, dark);
+        }
+    }
+}
+
+/* =====================================================
+   FERRIS WHEEL - CD26017
 ===================================================== */
 
 function drawFerrisWheel(proj,sceneRoot,st) {
@@ -869,9 +1013,7 @@ function drawFerrisWheel(proj,sceneRoot,st) {
 }
 
 /* =====================================================
-   ENTRANCE GATE - MEMBER 3
-   Parent : gate (doors open / close)
-   Child  : ticket sign rotating above the gate
+   ENTRANCE GATE - CD26023
 ===================================================== */
 
 const gateColors = [
@@ -1035,17 +1177,17 @@ function drawEntranceGate(proj,sceneRoot,st) {
 }
 
 /* =====================================================
-   CAROUSEL AND PLAYGROUND - MEMBER 4
+   CAROUSEL AND PLAYGROUND - CD26067
 ===================================================== */
 
 function drawCarouselPlayground(proj,sceneRoot,st) {
 
-    /* helper: box(matrix, x,y,z, saiz penuh, warna, putaran X, putaran Z) */
+    /* helper: box(matrix, x,y,z, full size, color, rotation X, rotation Z) */
     const box = (mat,x,y,z,sx,sy,sz,rgb,rx=0,rz=0) =>
         drawCube(gl,proj,mat,[x,y,z],[rx,0,rz],
             [sx*0.5,sy*0.5,sz*0.5],withAlpha(rgb,st.alphaP));
 
-    /* helper: bentuk bulat (16 sisi) */
+    /* helper: round shape (16 sides) */
     const disc = (mat,y,r,h,rgb) => {
         for (let i=0;i<8;i++) {
             const m = mat4.clone(mat);
@@ -1068,24 +1210,24 @@ function drawCarouselPlayground(proj,sceneRoot,st) {
     const base = mat4.clone(sceneRoot);
     mat4.translate(base,base,[5.5,0,4.5]);
 
-    disc(base,0.15,2.6,0.30,dark);            /* tapak statik */
+    disc(base,0.15,2.6,0.30,dark);            /* static base */
 
-    const spin = mat4.clone(base);            /* PARENT: berputar */
+    const spin = mat4.clone(base);            /* PARENT: rotating */
     mat4.rotateY(spin,spin,st.parentAngle);
 
-    disc(spin,0.40,2.35,0.20,gold);           /* lantai */
-    box(spin,0,1.85,0, 0.50,2.80,0.50, white);/* tiang tengah */
+    disc(spin,0.40,2.35,0.20,gold);           /* floor */
+    box(spin,0,1.85,0, 0.50,2.80,0.50, white);/* central pillar */
     box(spin,0,1.30,0, 0.65,0.20,0.65, gold);
 
-    /* bumbung bertingkat */
+    /* tiered roof */
     disc(spin,3.30,2.50,0.20,main1);
     disc(spin,3.60,1.90,0.40,main2);
     disc(spin,3.95,1.25,0.30,main1);
     disc(spin,4.22,0.60,0.25,main2);
     box(spin,0,4.60,0, 0.10,0.55,0.10, dark);
-    box(spin,0.22,4.75,0, 0.40,0.24,0.06, main2);  /* bendera */
+    box(spin,0.22,4.75,0, 0.40,0.24,0.06, main2);  /* flag */
 
-    /* hiasan tepi bumbung */
+    /* roof edge decoration */
     for (let i=0;i<16;i++) {
         const m = mat4.clone(spin);
         mat4.rotateY(m,m,i*Math.PI/8);
@@ -1093,7 +1235,7 @@ function drawCarouselPlayground(proj,sceneRoot,st) {
         box(m,2.56,2.93,0, 0.12,0.12,0.12, gold);
     }
 
-    /* CHILD: 6 ekor kuda naik turun */
+    /* CHILD: 6 horses go up and down */
     for (let i=0;i<6;i++) {
         const pole = mat4.clone(spin);
         mat4.rotateY(pole,pole,i*Math.PI/3);
@@ -1104,12 +1246,12 @@ function drawCarouselPlayground(proj,sceneRoot,st) {
         mat4.translate(h,h,[0,1.45+Math.sin(st.childAngle+i*Math.PI/3*3)*0.30,0]);
 
         const c = horseColors[i%3];
-        box(h,0,0,0, 0.34,0.38,0.85, c);              /* badan */
-        box(h,0,0.28,-0.40, 0.24,0.45,0.22, c);       /* leher */
-        box(h,0,0.52,-0.55, 0.24,0.24,0.42, c);       /* kepala */
-        box(h,0,0.40,-0.28, 0.08,0.42,0.14, dark);    /* surai */
-        box(h,0,0.02,0.52, 0.10,0.42,0.14, dark, -0.5);/* ekor */
-        box(h,0,0.23,0.05, 0.38,0.10,0.34, main2);    /* pelana */
+        box(h,0,0,0, 0.34,0.38,0.85, c);              /* body */
+        box(h,0,0.28,-0.40, 0.24,0.45,0.22, c);       /* neck */
+        box(h,0,0.52,-0.55, 0.24,0.24,0.42, c);       /* head */
+        box(h,0,0.40,-0.28, 0.08,0.42,0.14, dark);    /* mane */
+        box(h,0,0.02,0.52, 0.10,0.42,0.14, dark, -0.5);/* tail */
+        box(h,0,0.23,0.05, 0.38,0.10,0.34, main2);    /* saddle */
 
         for (let lx of [-0.11,0.11]) {
             box(h,lx,-0.34,-0.30, 0.09,0.40,0.11, c, 0.35);
@@ -1123,7 +1265,7 @@ function drawCarouselPlayground(proj,sceneRoot,st) {
 
     box(play,0,0.05,-0.6, 3.20,0.08,6.20, PALETTE.path);
 
-    /* gelongsor */
+   /* slide */
     for (let x of [-0.40,0.40]) {
         for (let z of [-0.75,-0.05]) box(play,x,0.75,z, 0.10,1.40,0.10, dark);
         box(play,x*0.95,0.94,1.0, 0.08,0.22,2.39, main2, 0.576);
@@ -1132,7 +1274,7 @@ function drawCarouselPlayground(proj,sceneRoot,st) {
     box(play,0,0.78,1.00, 0.70,0.08,2.39, main1, 0.576);
     for (let i=1;i<=4;i++) box(play,0,i*0.30,-0.95, 0.80,0.08,0.14, gold);
 
-    /* buaian (ikut animasi child) */
+    /* swing (follows child animation) */
     for (let x of [-1.20,1.20]) {
         box(play,x,1.20,-2.60, 0.12,2.55,0.12, main1, 0.30);
         box(play,x,1.20,-2.60, 0.12,2.55,0.12, main1,-0.30);
@@ -1147,6 +1289,227 @@ function drawCarouselPlayground(proj,sceneRoot,st) {
         box(sw,0,-1.70,0, 0.65,0.10,0.35, main2);
     }
 }
+
+/* =====================================================
+   STATIC PERIMETER FENCE - THEME PARK
+===================================================== */
+
+function drawPerimeterFence(proj, sceneRoot) {
+
+    const metal = [0.12, 0.18, 0.25];
+    const railColor = [0.78, 0.82, 0.86];
+    const gold = [0.96, 0.68, 0.15];
+
+    function box(x, y, z, sx, sy, sz, color) {
+        drawGateBox(
+            proj,
+            sceneRoot,
+            x, y, z,
+            sx, sy, sz,
+            color,
+            1.0
+        );
+    }
+
+    // Fence bahagian hadapan dan belakang
+    function fenceX(x1, x2, z) {
+
+        const spacing = 2.4;
+        const count = Math.max(1, Math.ceil((x2 - x1) / spacing));
+
+        // Palang mendatar
+        box((x1 + x2) / 2, 0.55, z,
+            x2 - x1, 0.14, 0.14, railColor);
+
+        box((x1 + x2) / 2, 1.25, z,
+            x2 - x1, 0.14, 0.14, railColor);
+
+        // Tiang pagar
+        for (let i = 0; i <= count; i++) {
+
+            const x = x1 + (x2 - x1) * i / count;
+
+            box(x, 0.78, z,
+                0.18, 1.55, 0.18, metal);
+
+            box(x, 1.62, z,
+                0.28, 0.16, 0.28, gold);
+        }
+    }
+
+    // Fence bahagian kiri dan kanan
+    function fenceZ(x, z1, z2) {
+
+        const spacing = 2.4;
+        const count = Math.max(1, Math.ceil((z2 - z1) / spacing));
+
+        // Palang mendatar
+        box(x, 0.55, (z1 + z2) / 2,
+            0.14, 0.14, z2 - z1, railColor);
+
+        box(x, 1.25, (z1 + z2) / 2,
+            0.14, 0.14, z2 - z1, railColor);
+
+        // Tiang pagar
+        for (let i = 0; i <= count; i++) {
+
+            const z = z1 + (z2 - z1) * i / count;
+
+            box(x, 0.78, z,
+                0.18, 1.55, 0.18, metal);
+
+            box(x, 1.62, z,
+                0.28, 0.16, 0.28, gold);
+        }
+    }
+
+    // Kedudukan pagar
+    fenceX(-15.0, -5.2, 7.2);
+    fenceX(2.5, 15.0, 7.2);
+
+    fenceZ(-15.0, -15.0, 7.2);
+    fenceZ(15.0, -15.0, 7.2);
+
+    fenceX(-15.0, 15.0, -15.0);
+}
+
+/* =====================================================
+   PARKING LOT - FRONT LEFT SIDE
+===================================================== */
+
+function drawParkingLot(proj, sceneRoot) {
+
+    const box = (x,y,z,sx,sy,sz,color) => {
+        drawCube(
+            gl, proj, sceneRoot,
+            [x,y,z],
+            [0,0,0],
+            [sx/2,sy/2,sz/2],
+            withAlpha(color,1.0)
+        );
+    };
+
+    // Parking floor
+    box(-10.5,0.02,11.5, 8.5,0.10,7.5,
+        [0.25,0.25,0.28]);
+
+    // Yellow border
+    box(-10.5,0.09,7.8, 8.5,0.04,0.12,
+        [1.0,0.8,0.0]);
+
+    box(-10.5,0.09,15.2, 8.5,0.04,0.12,
+        [1.0,0.8,0.0]);
+
+    // Parking slot lines
+    for (let x of [-13,-10.5,-8]) {
+        box(x,0.09,11.5, 0.08,0.03,6.8,
+            [1,1,1]);
+    }
+
+    // Cars
+    function car(x,z,color) {
+
+        // Car body
+        box(x,0.48,z, 1.5,0.65,2.8,color);
+
+        // Car roof
+        box(x,0.90,z, 1.1,0.35,1.5,
+            [0.12,0.18,0.25]);
+
+        // Front windshield
+        box(x,0.88,z+0.85, 1.0,0.30,0.08,
+            [0.65,0.85,0.95]);
+
+        // Rear windshield
+        box(x,0.88,z-0.85, 1.0,0.30,0.08,
+            [0.65,0.85,0.95]);
+    }
+
+    car(-13,11.5,[0.9,0.1,0.1]);
+    car(-10.5,11.5,[0.1,0.3,0.9]);
+    car(-8,11.5,[0.9,0.7,0.1]);
+}   
+
+/* =====================================================
+   FLOWER GARDEN - FRONT RIGHT (OUTSIDE FENCE)
+===================================================== */
+
+function drawFlowerGarden(proj, sceneRoot) {
+
+    const box = (x,y,z,sx,sy,sz,color) => {
+        drawCube(
+            gl, proj, sceneRoot,
+            [x,y,z],
+            [0,0,0],
+            [sx/2,sy/2,sz/2],
+            withAlpha(color,1.0)
+        );
+    };
+
+    // The flower garden is located opposite the parking area
+    const cx = 9.5;
+    const cz = 11.5;
+
+    // Garden flooring
+    box(cx,0.02,cz, 8.0,0.12,7.5,
+        [0.12,0.42,0.15]);
+
+    // Garden border
+    const wood = [0.48,0.28,0.12];
+
+    box(cx,0.16,cz-3.75, 8.0,0.20,0.18,wood);
+    box(cx,0.16,cz+3.75, 8.0,0.20,0.18,wood);
+    box(cx-4,0.16,cz, 0.18,0.20,7.5,wood);
+    box(cx+4,0.16,cz, 0.18,0.20,7.5,wood);
+
+    // Function of a flower
+    function flower(x,z,color) {
+
+        // Stem
+        box(x,0.55,z, 0.12,0.90,0.12,
+            [0.05,0.45,0.12]);
+
+        // Petal
+        box(x,1.08,z, 0.45,0.25,0.45,color);
+
+        // The center of the flower
+        box(x,1.12,z, 0.15,0.28,0.15,
+            [1.0,0.85,0.05]);
+    }
+
+    // Flower arrangement
+    const flowers = [
+        [6.5,9.0,[1.0,0.1,0.2]],
+        [8.5,9.0,[1.0,0.5,0.7]],
+        [10.5,9.0,[1.0,0.8,0.1]],
+        [12.5,9.0,[0.5,0.2,0.9]],
+
+        [6.5,11.5,[1.0,0.6,0.1]],
+        [8.5,11.5,[0.9,0.2,0.4]],
+        [10.5,11.5,[0.2,0.5,1.0]],
+        [12.5,11.5,[1.0,0.3,0.6]],
+
+        [6.5,14.0,[0.9,0.2,0.6]],
+        [8.5,14.0,[1.0,0.8,0.1]],
+        [10.5,14.0,[0.6,0.2,0.9]],
+        [12.5,14.0,[1.0,0.2,0.2]]
+    ];
+
+    for (let f of flowers) {
+        flower(f[0],f[1],f[2]);
+    }
+
+    // Decorative tree
+    for (let x of [6.0,13.0]) {
+
+        box(x,0.55,7.8, 0.9,0.8,0.9,
+            [0.08,0.35,0.10]);
+
+        box(x,0.95,7.8, 0.6,0.5,0.6,
+            [0.12,0.55,0.15]);
+    }
+}
+
 /* =====================================================
    MAIN SCENE
 ===================================================== */
@@ -1218,7 +1581,14 @@ function main() {
     drawRollerCoaster(projectionMatrix,sceneRoot,members[2]);
     drawEntranceGate(projectionMatrix,sceneRoot,members[3]);
     drawCarouselPlayground(projectionMatrix,sceneRoot,members[4]);
+    drawSignboard(projectionMatrix,sceneRoot);
+    drawShops(projectionMatrix,sceneRoot);
+    drawPerimeterFence(projectionMatrix, sceneRoot);
+    drawParkingLot(projectionMatrix,sceneRoot);
+    drawFlowerGarden(projectionMatrix,sceneRoot); 
 }
+
+
 
 /* =====================================================
    SHADER FUNCTIONS
@@ -1549,7 +1919,7 @@ window.onload = function() {
     <br>
 
     <div class="sceneLabel">
-        Modern Theme Park: Ferris Wheel, Roller Coaster, Entrance Gate, Carousel &amp; Playground
+        SPT Theme Park 
     </div>
 
 </div>
@@ -1639,7 +2009,7 @@ window.onload = function() {
 
 <td align="center" width="25%">
 
-<div class="objLabel">Member 1 (Anchor): Ferris Wheel</div><br>
+<div class="objLabel">(CD26017)Khairul Izwan: Ferris Wheel</div><br>
 
 <input type="button" id="stopParent1" value="Stop Parent 1" onclick="toggleParent(1)"><br>
 
@@ -1666,7 +2036,7 @@ RGB[A: <span id="aP1Label">1.0</span>]
 
 <td align="center" width="25%">
 
-<div class="objLabel">Member 2: Roller Coaster</div><br>
+<div class="objLabel">(CD26006)Alif Yazmin: Roller Coaster</div><br>
 
 <input type="button" id="stopParent2" value="Stop Parent 2" onclick="toggleParent(2)"><br>
 
@@ -1693,7 +2063,7 @@ RGB[A: <span id="aP2Label">1.0</span>]
 
 <td align="center" width="25%">
 
-<div class="objLabel">Member 3: Entrance Gate</div><br>
+<div class="objLabel">(CD26023)Adam Danial: Entrance Gate</div><br>
 
 <input type="button" id="stopParent3" value="Stop Parent 3" onclick="toggleParent(3)"><br>
 
@@ -1720,7 +2090,7 @@ RGB[A: <span id="aP3Label">1.0</span>]
 
 <td align="center" width="25%">
 
-<div class="objLabel">Member 4: Carousel &amp; Playground</div><br>
+<div class="objLabel">(CD26067) Divya Sri: Carousel &amp; Playground</div><br>
 
 <input type="button" id="stopParent4" value="Stop Parent 4" onclick="toggleParent(4)"><br>
 
