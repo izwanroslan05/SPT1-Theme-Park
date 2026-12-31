@@ -196,11 +196,11 @@ function initWebGLOnce() {
             highp vec3 directionalVector =
                 normalize(vec3(0.65,0.85,0.55));
 
-            highp vec4 transformedNormal =
-                uNormalMatrix * vec4(aVertexNormal,1.0);
+            highp vec3 transformedNormal =
+                normalize((uNormalMatrix * vec4(aVertexNormal,0.0)).xyz);
 
             highp float directional =
-                max(dot(transformedNormal.xyz,directionalVector),0.0);
+                max(dot(transformedNormal,directionalVector),0.0);
 
             vLighting =
                 ambientLight + directionalLightColor * directional;
@@ -869,44 +869,169 @@ function drawFerrisWheel(proj,sceneRoot,st) {
 }
 
 /* =====================================================
-   ENTRANCE AND TICKET - MEMBER 3
+   ENTRANCE GATE - MEMBER 3
+   Parent : gate (doors open / close)
+   Child  : ticket sign rotating above the gate
 ===================================================== */
 
-function drawEntranceTicket(proj,sceneRoot,st) {
+const gateColors = [
+    [0.10,0.34,0.67],
+    [0.68,0.18,0.25],
+    [0.15,0.48,0.30],
+    [0.40,0.24,0.60]
+];
 
-    const pColor = withAlpha(
-        st.colorToggleP ? PALETTE.ferrisB : PALETTE.gateA,
-        st.alphaP
-    );
+const maxOpenAngle = 75*Math.PI/180;
 
-    const cColor = st.colorToggleC
-        ? PALETTE.cabinA
-        : PALETTE.gateB;
+var gateColorIndex = 0;
+var openAngle = 0;
 
-    const parentMat = mat4.clone(sceneRoot);
-
-    mat4.translate(parentMat,parentMat,[0,0,7.2]);
-
+/* x,y,z = centre, sx,sy,sz = full size */
+function drawGateBox(proj,parentMat,x,y,z,sx,sy,sz,rgb,alpha) {
     drawCube(
         gl,proj,parentMat,
-        [0,3.3,0],
+        [x,y,z],
         [0,0,0],
-        [2.65,0.32,0.55],
-        pColor
+        [sx*0.5,sy*0.5,sz*0.5],
+        withAlpha(rgb,alpha)
     );
+}
 
-    const childMat = mat4.clone(parentMat);
+function drawPillars(proj,root,alpha) {
 
-    mat4.translate(childMat,childMat,[0,2.2,0.7]);
+    const stone = [0.82,0.77,0.63];
+    const darkStone = [0.44,0.35,0.25];
+    const gold = [0.96,0.68,0.15];
+
+    for (let x of [-2.05,2.05]) {
+        drawGateBox(proj,root,x,0.17,0, 0.70,0.34,0.75, darkStone,alpha);
+        drawGateBox(proj,root,x,1.55,0, 0.48,2.55,0.52, stone,alpha);
+        drawGateBox(proj,root,x,1.45,0.29, 0.52,0.20,0.10, gold,alpha);
+        drawGateBox(proj,root,x,2.88,0, 0.68,0.24,0.70, gold,alpha);
+        drawGateBox(proj,root,x,3.14,0, 0.26,0.28,0.26, darkStone,alpha);
+    }
+}
+
+function drawHeader(proj,root,alpha) {
+
+    const gold = [0.96,0.68,0.15];
+    const blue = [0.04,0.15,0.35];
+    const orange = [0.95,0.30,0.08];
+
+    drawGateBox(proj,root,0,3.25,0, 4.55,0.62,0.65, gold,alpha);
+    drawGateBox(proj,root,0,3.26,0.34, 3.55,0.40,0.08, blue,alpha);
+    drawGateBox(proj,root,-1.92,3.26,0.39, 0.26,0.40,0.10, orange,alpha);
+    drawGateBox(proj,root,1.92,3.26,0.39, 0.26,0.40,0.10, orange,alpha);
+    drawGateBox(proj,root,0,3.72,0, 3.70,0.14,0.65, [0.85,0.28,0.12],alpha);
+
+    for (let x of [-1.5,-0.75,0,0.75,1.5]) {
+        drawGateBox(proj,root,x,3.88,0, 0.20,0.20,0.20, [1.0,0.76,0.18],alpha);
+    }
+}
+
+/* sign = 1 left door, sign = -1 right door */
+function drawOneDoor(proj,root,sign,alpha) {
+
+    const doorMat = mat4.clone(root);
+
+    mat4.translate(doorMat,doorMat,[sign===1 ? -1.78 : 1.78, 0.20, 0.28]);
+    mat4.rotateY(doorMat,doorMat,-sign*openAngle);
+
+    const frameColor = gateColors[gateColorIndex];
+    const darkColor = [0.04,0.12,0.23];
+    const goldColor = [1.0,0.70,0.12];
+    const centerX = sign*0.85;
+
+    const box = (x,y,z,sx,sy,sz,rgb) =>
+        drawGateBox(proj,doorMat,x,y,z,sx,sy,sz,rgb,alpha);
+
+    /* Frame */
+    box(centerX,0.12,0, 1.70,0.18,0.20, darkColor);
+    box(centerX,2.05,0, 1.70,0.18,0.20, frameColor);
+    box(sign*0.08,1.08,0, 0.16,2.05,0.20, frameColor);
+    box(sign*1.62,1.08,0, 0.16,2.05,0.20, frameColor);
+
+    /* Vertical bars */
+    for (let i=1;i<=4;i++) {
+        box(sign*(i*0.32),1.08,0, 0.075,1.80,0.13, frameColor);
+    }
+
+    /* Middle bar, lower panel, decorations, hinge */
+    box(centerX,1.08,0, 1.70,0.12,0.18, goldColor);
+    box(centerX,0.50,0, 1.30,0.48,0.07, darkColor);
+    box(centerX,0.50,0.05, 1.10,0.055,0.04, goldColor);
+    box(centerX,2.22,0, 0.28,0.24,0.28, goldColor);
+    box(0,1.10,-0.14, 0.13,2.0,0.12, [0.35,0.30,0.22]);
+}
+
+function drawLamps(proj,root,alpha) {
+
+    for (let x of [-3.5,3.5]) {
+        drawGateBox(proj,root,x,0.85,1.0, 0.10,1.70,0.10, [0.18,0.20,0.24],alpha);
+        drawGateBox(proj,root,x,1.75,1.0, 0.42,0.16,0.42, [1.0,0.95,0.35],alpha);
+    }
+}
+
+function drawTicketSign(proj,root,st) {
+
+    const ticketColor = st.colorToggleC
+        ? [0.98,0.92,0.20]
+        : [0.98,0.98,1.00];
+
+    const childMat = mat4.clone(root);
+
+    mat4.translate(childMat,childMat,[0,4.55,0]);
     mat4.rotateY(childMat,childMat,st.childAngle);
 
-    drawCube(
-        gl,proj,childMat,
-        [0,0,0],
-        [0,0,0],
-        [1.1,0.28,0.14],
-        cColor
-    );
+    /* pole, ticket, two stripes on both faces */
+    drawGateBox(proj,childMat,0,-0.40,0, 0.10,0.40,0.10, [0.18,0.20,0.24],st.alphaP);
+    drawGateBox(proj,childMat,0,0,0, 1.40,0.55,0.14, ticketColor,st.alphaP);
+    drawGateBox(proj,childMat,-0.40,0,0, 0.10,0.55,0.18, [0.95,0.30,0.08],st.alphaP);
+    drawGateBox(proj,childMat,0.40,0,0, 0.10,0.55,0.18, [0.95,0.30,0.08],st.alphaP);
+}
+
+/* Entrance ticket booth (static), left of the gate */
+function drawTicketBooth(proj,root,alpha) {
+
+    const box = (x,y,z,sx,sy,sz,rgb) =>
+        drawGateBox(proj,root,x-3.3,y,z-0.2,sx,sy,sz,rgb,alpha);
+
+    const wall = [0.93,0.86,0.68];
+    const red = [0.85,0.28,0.12];
+    const gold = [0.96,0.68,0.15];
+    const dark = [0.04,0.12,0.23];
+    const white = [0.98,0.98,1.00];
+
+    box(0,0.50,0, 1.30,1.00,1.10, wall);      /* counter wall */
+    box(0,1.05,0.05, 1.40,0.10,1.25, gold);   /* counter top */
+    box(0,1.55,-0.45, 1.30,0.90,0.20, wall);  /* back wall */
+    box(-0.58,1.55,0.45, 0.12,0.90,0.12, red);
+    box(0.58,1.55,0.45, 0.12,0.90,0.12, red);
+    box(0,2.10,0, 1.55,0.22,1.35, red);       /* roof */
+
+    /* ticket board on the front */
+    box(0,0.55,0.57, 0.90,0.45,0.05, white);
+    box(-0.25,0.55,0.60, 0.07,0.45,0.03, red);
+    box(0.25,0.55,0.60, 0.07,0.45,0.03, red);
+    box(0,0.55,0.61, 0.28,0.10,0.02, dark);
+}
+
+function drawEntranceGate(proj,sceneRoot,st) {
+
+    const gateRoot = mat4.clone(sceneRoot);
+
+    mat4.translate(gateRoot,gateRoot,[0,0,7.2]);
+
+    /* Parent animation: doors swing from closed to open and back */
+    openAngle = maxOpenAngle*(1-Math.cos(st.parentAngle))/2;
+
+    drawPillars(proj,gateRoot,st.alphaP);
+    drawHeader(proj,gateRoot,st.alphaP);
+    drawOneDoor(proj,gateRoot,1,st.alphaP);
+    drawOneDoor(proj,gateRoot,-1,st.alphaP);
+    drawLamps(proj,gateRoot,st.alphaP);
+    drawTicketSign(proj,gateRoot,st);
+    drawTicketBooth(proj,gateRoot,st.alphaP);
 }
 
 /* =====================================================
@@ -1023,7 +1148,7 @@ function main() {
 
     drawFerrisWheel(projectionMatrix,sceneRoot,members[1]);
     drawRollerCoaster(projectionMatrix,sceneRoot,members[2]);
-    drawEntranceTicket(projectionMatrix,sceneRoot,members[3]);
+    drawEntranceGate(projectionMatrix,sceneRoot,members[3]);
     drawCarouselPlayground(projectionMatrix,sceneRoot,members[4]);
 }
 
@@ -1234,6 +1359,11 @@ function colorParent(id) {
             (ferrisColorIndex+1)%ferrisWheelColors.length;
     }
 
+    if (id===3) {
+        gateColorIndex =
+            (gateColorIndex+1)%gateColors.length;
+    }
+
     members[id].colorToggleP = !members[id].colorToggleP;
 
     main();
@@ -1351,7 +1481,7 @@ window.onload = function() {
     <br>
 
     <div class="sceneLabel">
-        Modern Theme Park: Ferris Wheel, Roller Coaster, Entrance &amp; Ticket, Carousel &amp; Playground
+        Modern Theme Park: Ferris Wheel, Roller Coaster, Entrance Gate, Carousel &amp; Playground
     </div>
 
 </div>
@@ -1495,7 +1625,7 @@ RGB[A: <span id="aP2Label">1.0</span>]
 
 <td align="center" width="25%">
 
-<div class="objLabel">Member 3: Entrance &amp; Ticket</div><br>
+<div class="objLabel">Member 3: Entrance Gate</div><br>
 
 <input type="button" id="stopParent3" value="Stop Parent 3" onclick="toggleParent(3)"><br>
 
